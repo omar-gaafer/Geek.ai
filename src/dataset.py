@@ -143,11 +143,36 @@ def load_kaggle_benign(data_raw: Path, exclude_hosts=(), max_per_domain: int = 2
     return out.reset_index(drop=True)
 
 
-def load_openphish(data_raw: Path) -> list[str]:
-    """All URLs from every local OpenPhish snapshot (feed_YYYY-MM-DD.txt), de-duplicated."""
-    urls = []
+def fetch_openphish_today(data_raw: Path) -> Path | None:
+    """Save today's live OpenPhish feed as data/raw/openphish/feed_<today>.txt (if not saved yet).
+    Each run day adds one more snapshot for the drift test."""
+    import datetime, urllib.request
+    dest = Path(data_raw) / "openphish" / f"feed_{datetime.date.today().isoformat()}.txt"
+    if dest.exists():
+        return dest
+    try:
+        req = urllib.request.Request("https://openphish.com/feed.txt", headers={"User-Agent": "Mozilla/5.0"})
+        text = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+        if text.strip():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text, encoding="utf-8")
+            return dest
+    except Exception as e:                                   # noqa: BLE001
+        print(f"live OpenPhish feed unavailable ({type(e).__name__})")
+    return None
+
+
+def load_openphish_snapshots(data_raw: Path) -> dict[str, list[str]]:
+    """{date: [urls]} for every local snapshot feed_YYYY-MM-DD.txt."""
+    snaps = {}
     for f in sorted((Path(data_raw) / "openphish").glob("feed_*.txt")):
-        urls += [l.strip() for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+        snaps[f.stem.replace("feed_", "")] = [l.strip() for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return snaps
+
+
+def load_openphish(data_raw: Path) -> list[str]:
+    """All URLs from every local OpenPhish snapshot, de-duplicated."""
+    urls = [u for snap in load_openphish_snapshots(data_raw).values() for u in snap]
     return list(dict.fromkeys(urls))
 
 
