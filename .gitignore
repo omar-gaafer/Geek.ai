@@ -20,3 +20,6 @@ desktop.ini
 
 # Course brief from the instructors (not ours to redistribute)
 Project Idea.pdf
+
+# Local editor / agent config
+.claude/
