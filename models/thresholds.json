@@ -1,6 +1,6 @@
 {
-  "warn": 0.475,
-  "block": 0.81,
+  "warn": 0.47,
+  "block": 0.825,
   "model": "best_model.joblib",
   "rule": "SAFE < warn <= SUSPICIOUS < block <= PHISHING"
 }

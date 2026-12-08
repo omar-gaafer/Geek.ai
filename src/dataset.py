@@ -28,6 +28,7 @@ DRIVE_FILES = {   # path inside data/raw  ->  Google Drive file id (public mirro
     "phiusiil/PhiUSIIL_Phishing_URL_Dataset.csv": "1Z1bl8sC20liaBjJItHhPpBKyMEFxipZo",
     "iscx/malicious_phish.csv":                   "115okhAOU-JQlPrHzymJRCnUrCl8UYmKv",
     "openphish/feed_2026-11-21.txt":              "1pl6VScQdvcaWreY57KOZ26dFB3c_iY1j",
+    "tranco/top-1m.csv":                          "1vcClEsWolCJOM3dWmtXzmvTysMwuSFlZ",
 }
 # Real bank / login URLs used ONLY as an external false-positive check (never trained on).
 BANK_URLS = [
@@ -106,12 +107,23 @@ def load_phiusiil(data_raw: Path) -> pd.DataFrame:
     return df[["url", "host", "label", "source"]]
 
 
+def load_tranco_domains(data_raw: Path) -> set[str]:
+    """Registered domains of the Tranco Top-1M list (popular, real websites)."""
+    top = pd.read_csv(Path(data_raw) / "tranco" / "top-1m.csv", header=None, names=["rank", "domain"])
+    return set(top["domain"].astype(str).str.lower())
+
+
 def load_kaggle_benign(data_raw: Path, exclude_hosts=(), max_per_domain: int = 20,
+                       popular_domains: set | None = None,
                        random_state: int = RANDOM_STATE) -> pd.DataFrame:
     """Legit hosts from Kaggle 'Malicious URLs' (benign rows only).
 
     - a host that also appears as phishing / malware / defacement in Kaggle is dropped
     - hosts in `exclude_hosts` (e.g. every PhiUSIIL / OpenPhish host) are dropped
+    - if `popular_domains` is given (Tranco Top-1M), only hosts whose registered domain is in it
+      are kept. The raw Kaggle "benign" class contains obvious phishing such as
+      paypal.com.us.cgi-bin.webscr...zelindaoticas.com.br; requiring a popular registered
+      domain removes almost all of it.
     - at most `max_per_domain` hosts per registered domain, so blogspot.com (6k+ blogs)
       cannot dominate the legit class
     The Kaggle phishing class is NOT used: about 23% of it is label noise (wikipedia.org, ietf.org ...).
@@ -122,6 +134,8 @@ def load_kaggle_benign(data_raw: Path, exclude_hosts=(), max_per_domain: int = 2
     not_benign = set(k.loc[k["type"] != "benign", "host"])
     b = k[k["type"] == "benign"].drop_duplicates("host")
     b = b[~b["host"].isin(not_benign) & ~b["host"].isin(set(exclude_hosts))]
+    if popular_domains is not None:
+        b = b[b["host"].map(registered_domain).isin(popular_domains)]
     b = b.sample(frac=1, random_state=random_state)              # random hosts kept per domain
     b = b[b.groupby(b["host"].map(registered_domain)).cumcount() < max_per_domain]
     out = pd.DataFrame({"url": b["url"].values, "host": b["host"].values,
