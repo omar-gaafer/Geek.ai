@@ -40,6 +40,7 @@ READABLE = {
 
 class HostExplainer:
     def __init__(self, pipeline):
+        self.pipeline = pipeline
         self.prep = pipeline.named_steps["prep"]
         self.model = pipeline.named_steps["model"]
         names = list(self.prep.get_feature_names_out())
@@ -51,7 +52,11 @@ class HostExplainer:
 
     def _transform(self, X: pd.DataFrame) -> np.ndarray:
         Xt = self.prep.transform(X[FEATURE_NAMES])
-        return Xt.toarray() if hasattr(Xt, "toarray") else np.asarray(Xt)
+        if hasattr(Xt, "toarray"):
+            # XGBoost treats zeros of a sparse matrix as missing, so explaining a densified copy
+            # would explain a different model path. The pipeline must output dense data.
+            raise ValueError("Preprocessor returns a sparse matrix; build it with sparse_threshold=0")
+        return np.asarray(Xt)
 
     def explain(self, X: pd.DataFrame) -> shap.Explanation:
         Xt = self._transform(X)
@@ -67,8 +72,9 @@ class HostExplainer:
                                 data=data, display_data=display, feature_names=FEATURE_NAMES)
 
     def margin(self, X: pd.DataFrame) -> np.ndarray:
-        """Model output in log-odds (what the SHAP values add up to)."""
-        return self.model.predict(self._transform(X), output_margin=True)
+        """The full pipeline's prediction in log-odds (what the SHAP values must add up to)."""
+        p = np.clip(self.pipeline.predict_proba(X[FEATURE_NAMES])[:, 1], 1e-7, 1 - 1e-7)
+        return np.log(p / (1 - p))
 
     @staticmethod
     def reasons(row: shap.Explanation, top: int = 3) -> list[str]:
