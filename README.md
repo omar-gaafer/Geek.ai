@@ -4,7 +4,11 @@
 
 Geek.ai scores a URL **before the click** and estimates how likely it is to be phishing. It works from the shape of the hostname alone, so it can judge domains that no blocklist has seen yet.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/omar-gaafer/Geek.ai/blob/main/notebooks/phase1.ipynb)
+**▶ Live demo: https://geekai-phishing-detector.streamlit.app**
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://geekai-phishing-detector.streamlit.app)
+[![Phase 1 in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/omar-gaafer/Geek.ai/blob/main/notebooks/phase1.ipynb) Phase 1
+[![Phase 2 in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/omar-gaafer/Geek.ai/blob/main/notebooks/phase2.ipynb) Phase 2
 
 ## Phase 1 results (test set, 32,853 hosts)
 
