@@ -27,7 +27,7 @@ st.markdown("""
 :root { --ink:#17202a; --paper:#fff9e9; --red:#e84b36; --teal:#167c80; --yellow:#f4c542; }
 html, body, [class*="css"] { font-family:'Cairo', sans-serif; }
 .stApp { background-color:#f6efdc; background-image:radial-gradient(#d9cda9 0.7px, transparent 0.7px); background-size:14px 14px; }
-[data-testid="stAppViewContainer"], [data-testid="stMain"] { background-color:transparent; color:#17202a; }
+[data-testid="stAppViewContainer"], [data-testid="stMain"] { background-color:transparent; color:#17202a; direction:rtl; }
 [data-testid="stHeader"] { background:transparent; }
 .block-container { max-width:1500px; width:calc(100% - 3rem); padding-top:2rem; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] h1,
@@ -36,22 +36,34 @@ html, body, [class*="css"] { font-family:'Cairo', sans-serif; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] h1 { font-size:clamp(1.6rem, 2.6vw, 2.25rem) !important; line-height:1.3 !important; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"],
 [data-testid="stMain"] [data-testid="stWidgetLabel"],
-[data-testid="stMain"] [data-testid="stWidgetLabel"] p { color:#17202a !important; }
+[data-testid="stMain"] [data-testid="stWidgetLabel"] p { color:#17202a !important; direction:rtl; text-align:right; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] { direction:rtl; text-align:right; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] li { direction:rtl; text-align:right; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h1,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h2,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h3 { direction:rtl; }
 [data-testid="stSidebar"] { background:#183b3c; }
+[data-testid="stSidebar"] { direction:rtl; }
 [data-testid="stSidebar"] * { color:#fff9e9 !important; }
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] { line-height:1.8; direction:rtl; text-align:right; }
-[data-testid="stTabs"] button { font-family:'Cairo',sans-serif; font-weight:800; }
+[data-testid="stTabs"] [role="tablist"] { direction:rtl; }
+[data-testid="stTabs"] button { direction:rtl; font-family:'Cairo',sans-serif; font-weight:800; }
+[data-testid="stMain"] [data-testid="stCaptionContainer"] { direction:rtl; text-align:right; }
+.project-caption { direction:ltr; text-align:left; color:#58625f; font-size:.85rem; margin-top:.5rem; }
 [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea { border:2px solid #17202a; border-radius:12px; background:#fffdf7; color:#17202a !important; }
+[data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea { direction:ltr; text-align:left; }
 [data-testid="stMetric"] { background:#fff9e9; border:2px solid #17202a; border-radius:14px; padding:12px 16px; box-shadow:4px 4px 0 #17202a; }
-[data-testid="stMetricLabel"], [data-testid="stMetricValue"] { color:#17202a !important; }
-.stButton button { border:2px solid #17202a; border-radius:12px; background:#f4c542; color:#17202a; font-weight:800; box-shadow:3px 3px 0 #17202a; transition:transform .12s; }
+[data-testid="stMetricLabel"] { color:#17202a !important; direction:rtl; text-align:right; }
+[data-testid="stMetricValue"] { color:#17202a !important; direction:ltr; text-align:center; }
+.stButton button { direction:rtl; border:2px solid #17202a; border-radius:12px; background:#f4c542; color:#17202a; font-weight:800; box-shadow:3px 3px 0 #17202a; transition:transform .12s; }
 .stButton button:hover { color:#17202a; border-color:#17202a; transform:translateY(-2px); }
 [data-testid="stDataFrame"] { border:2px solid #17202a; border-radius:12px; overflow:hidden; }
-.egypt-hero { display:flex; align-items:center; gap:22px; background:#fff9e9; border:3px solid #17202a; border-radius:20px; padding:20px 24px; margin:8px 0 18px; box-shadow:7px 7px 0 #17202a; color:#17202a !important; min-width:0; }
+.egypt-hero { display:flex; align-items:center; gap:22px; direction:rtl; text-align:right; background:#fff9e9; border:3px solid #17202a; border-radius:20px; padding:20px 24px; margin:8px 0 18px; box-shadow:7px 7px 0 #17202a; color:#17202a !important; min-width:0; }
 .egypt-hero .sticker { flex:0 0 auto; font-size:3.1rem; transform:rotate(-8deg); }
 .egypt-hero > div:nth-child(2) { flex:1 1 auto; min-width:0; }
 .egypt-hero .bubble { display:inline-block; max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.5; background:#f4c542; border:2px solid #17202a; border-radius:18px 18px 18px 4px; padding:10px 16px; font-size:clamp(1rem, 1.5vw, 1.3rem); font-weight:800; color:#17202a; }
-.egypt-hero p { margin:3px 0; color:#39444b !important; }
+.egypt-hero p { direction:rtl; text-align:right; margin:3px 0; color:#39444b !important; }
 .comic-note { direction:rtl; unicode-bidi:plaintext; text-align:right; background:#dff1e8; border:2px dashed #167c80; padding:10px 14px; border-radius:12px; font-weight:800; line-height:1.8; color:#17202a !important; }
 .comic-note * { color:#17202a !important; }
 @media (max-width:900px) { .block-container { width:calc(100% - 2rem); } .egypt-hero { gap:12px; padding:16px; } .egypt-hero .sticker { font-size:2.4rem; } }
@@ -135,13 +147,13 @@ st.markdown("""
 </div>
 <div class="comic-note" dir="rtl"><span dir="rtl">خليك صاحي: اللينك اللي مستعجلّك غالبًا مستني منك دوسة!</span> <span aria-hidden="true">📣</span></div>
 """, unsafe_allow_html=True)
-st.caption("CET433 Selected Topics in Cybersecurity · Elsewedy University of Technology")
+st.markdown('<div class="project-caption" dir="ltr">CET433 Selected Topics in Cybersecurity · Elsewedy University of Technology</div>', unsafe_allow_html=True)
 
 with st.sidebar:
     st.header("📌 على جنب كده")
     st.header("🚦 النتيجة معناها إيه؟")
     st.markdown(f"""
-    <div dir="rtl" style="display:grid;gap:6px">
+    <div dir="rtl" style="display:grid;gap:6px;text-align:right">
       <div>✅ آمن غالبًا: أقل من <bdi dir="ltr">{TH['warn']:.0%}</bdi></div>
       <div>⚠️ مريب: من <bdi dir="ltr">{TH['warn']:.0%}</bdi> لأقل من <bdi dir="ltr">{TH['block']:.0%}</bdi></div>
       <div>⛔ تصيّد غالبًا: <bdi dir="ltr">{TH['block']:.0%}</bdi> أو أكتر</div>
@@ -184,7 +196,7 @@ with tab_one:
             f"""<div style="border-left:6px solid {fg};background:{bg};padding:16px 20px;border-radius:8px;margin:8px 0 16px">
             <div dir="rtl" style="font-size:1.6rem;font-weight:800;color:{fg}">{icon} {VERDICT_AR[verdict]}</div>
             <div style="color:#333;margin-top:4px">{msg}</div>
-            <div dir="rtl" style="color:#39444b;margin-top:8px;font-size:0.9rem">الدومين اللي اتفحص: <code>{host}</code></div>
+            <div dir="rtl" style="color:#39444b;margin-top:8px;font-size:0.9rem">الدومين اللي اتفحص: <code dir="ltr">{host}</code></div>
             </div>""", unsafe_allow_html=True)
 
         m1, m2, m3 = st.columns(3)
