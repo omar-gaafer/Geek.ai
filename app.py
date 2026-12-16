@@ -8,10 +8,8 @@ import sys
 from pathlib import Path
 
 import joblib
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import shap
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
@@ -31,11 +29,11 @@ html, body, [class*="css"] { font-family:'Cairo', sans-serif; }
 .stApp { background-color:#f6efdc; background-image:radial-gradient(#d9cda9 0.7px, transparent 0.7px); background-size:14px 14px; }
 [data-testid="stAppViewContainer"], [data-testid="stMain"] { background-color:transparent; color:#17202a; }
 [data-testid="stHeader"] { background:transparent; }
-.block-container { max-width:1180px; padding-top:2rem; }
+.block-container { max-width:1500px; width:calc(100% - 3rem); padding-top:2rem; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] h1,
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] h2,
-[data-testid="stMain"] [data-testid="stMarkdownContainer"] h3 { color:#17202a !important; font-weight:900 !important; }
-[data-testid="stMain"] [data-testid="stMarkdownContainer"] h1 { font-size:2rem !important; line-height:1.3 !important; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h3 { color:#17202a !important; font-weight:900 !important; text-align:right; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h1 { font-size:clamp(1.6rem, 2.6vw, 2.25rem) !important; line-height:1.3 !important; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"],
 [data-testid="stMain"] [data-testid="stWidgetLabel"],
 [data-testid="stMain"] [data-testid="stWidgetLabel"] p { color:#17202a !important; }
@@ -49,13 +47,15 @@ html, body, [class*="css"] { font-family:'Cairo', sans-serif; }
 .stButton button { border:2px solid #17202a; border-radius:12px; background:#f4c542; color:#17202a; font-weight:800; box-shadow:3px 3px 0 #17202a; transition:transform .12s; }
 .stButton button:hover { color:#17202a; border-color:#17202a; transform:translateY(-2px); }
 [data-testid="stDataFrame"] { border:2px solid #17202a; border-radius:12px; overflow:hidden; }
-.egypt-hero { display:flex; align-items:center; gap:22px; background:#fff9e9; border:3px solid #17202a; border-radius:20px; padding:20px 24px; margin:8px 0 18px; box-shadow:7px 7px 0 #17202a; color:#17202a !important; }
+.egypt-hero { display:flex; align-items:center; gap:22px; background:#fff9e9; border:3px solid #17202a; border-radius:20px; padding:20px 24px; margin:8px 0 18px; box-shadow:7px 7px 0 #17202a; color:#17202a !important; min-width:0; }
 .egypt-hero .sticker { flex:0 0 auto; font-size:3.1rem; transform:rotate(-8deg); }
-.egypt-hero .bubble { background:#f4c542; border:2px solid #17202a; border-radius:18px 18px 18px 4px; padding:10px 16px; font-weight:800; color:#17202a; }
+.egypt-hero > div:nth-child(2) { flex:1 1 auto; min-width:0; }
+.egypt-hero .bubble { display:inline-block; max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.5; background:#f4c542; border:2px solid #17202a; border-radius:18px 18px 18px 4px; padding:10px 16px; font-size:clamp(1rem, 1.5vw, 1.3rem); font-weight:800; color:#17202a; }
 .egypt-hero p { margin:3px 0; color:#39444b !important; }
-.comic-note { background:#dff1e8; border:2px dashed #167c80; padding:10px 14px; border-radius:12px; font-weight:800; color:#17202a !important; }
+.comic-note { direction:rtl; unicode-bidi:plaintext; text-align:right; background:#dff1e8; border:2px dashed #167c80; padding:10px 14px; border-radius:12px; font-weight:800; line-height:1.8; color:#17202a !important; }
 .comic-note * { color:#17202a !important; }
-@media (max-width:700px) { .egypt-hero { gap:10px; padding:14px; } .egypt-hero .sticker { font-size:2.2rem; } }
+@media (max-width:900px) { .block-container { width:calc(100% - 2rem); } .egypt-hero { gap:12px; padding:16px; } .egypt-hero .sticker { font-size:2.4rem; } }
+@media (max-width:600px) { .egypt-hero { gap:9px; padding:12px; } .egypt-hero .sticker { font-size:1.9rem; } .egypt-hero .link-sticker { display:none; } }
 </style>
 """, unsafe_allow_html=True)
 
@@ -131,9 +131,9 @@ st.markdown("""
     <div class="bubble">استنى يا نجم… اللينك ده مضمون؟</div>
     <p>نكشف شكل الدومين قبل ما تدوس — عشان مايبقاش يومك مش معدّي على خير 😅</p>
   </div>
-  <div style="margin-right:auto;font-size:2.5rem;transform:rotate(8deg)">🔗</div>
+  <div class="link-sticker" style="margin-right:auto;font-size:2.5rem;transform:rotate(8deg)">🔗</div>
 </div>
-<div class="comic-note" dir="rtl">📣 خليك صاحي: اللينك اللي مستعجلّك غالبًا مستني منك دوسة!</div>
+<div class="comic-note" dir="rtl"><span dir="rtl">خليك صاحي: اللينك اللي مستعجلّك غالبًا مستني منك دوسة!</span> <span aria-hidden="true">📣</span></div>
 """, unsafe_allow_html=True)
 st.caption("CET433 Selected Topics in Cybersecurity · Elsewedy University of Technology")
 
@@ -194,31 +194,26 @@ with tab_one:
         st.progress(min(max(p, 0.0), 1.0))
 
         e = explainer.explain(X)[0]
-        left, right = st.columns([1, 1.25])
+        left, right = st.columns([1, 1])
+        strongest = np.argsort(-np.abs(e.values))
         with left:
             st.subheader("إيه اللي خلّاه يشك؟")
-            for i in np.argsort(-np.abs(e.values))[:4]:
+            for i in strongest[:4]:
                 name = e.feature_names[i]
                 shown = e.display_data[i]
                 if name == "tld":
                     shown = f".{shown}"
                 st.markdown(f"- **{FEATURE_AR.get(name, name)}** ({shown}): {impact_text(e.values[i])}")
-            feats = pd.DataFrame({
-                "العلامة": [FEATURE_AR.get(n, n) for n in e.feature_names],
-                "القيمة": [str(v) for v in e.display_data],
-                "تأثيرها على الشك": [impact_text(v) for v in e.values],
-                "مقدار التأثير": np.round(np.abs(e.values), 3),
-            }).sort_values("مقدار التأثير", ascending=False)
-            st.dataframe(feats, hide_index=True, use_container_width=True)
         with right:
             st.subheader("كل علامة مأثرة قد إيه")
-            e_ar = e[:]
-            e_ar.feature_names = [FEATURE_AR.get(n, n) for n in e.feature_names]
-            shap.plots.waterfall(e_ar, max_display=10, show=False)
-            fig = plt.gcf()
-            fig.patch.set_facecolor("#fff9e9")
-            st.pyplot(fig, clear_figure=True)
-            st.caption("الرسم بيبيّن تأثير كل علامة على تقدير الموديل: الأحمر يزوّد الاشتباه، والأزرق يقلّله.")
+            raises = [FEATURE_AR.get(e.feature_names[i], e.feature_names[i]) for i in strongest if e.values[i] > 0]
+            lowers = [FEATURE_AR.get(e.feature_names[i], e.feature_names[i]) for i in strongest if e.values[i] < 0]
+            neutral = [FEATURE_AR.get(e.feature_names[i], e.feature_names[i]) for i in strongest if e.values[i] == 0]
+            st.markdown("**علامات زوّدت الشك:** " + ("، ".join(raises) if raises else "مفيش علامات واضحة زوّدته."))
+            st.markdown("**علامات قلّلت الشك:** " + ("، ".join(lowers) if lowers else "مفيش علامات واضحة قلّلته."))
+            if neutral:
+                st.markdown("**تأثيرها ضعيف جدًا:** " + "، ".join(neutral))
+            st.caption("الموديل بيجمع تأثير العلامات دي عشان يقدّر درجة الاشتباه. كل علامة لوحدها مش حكم نهائي.")
 
 # --------------------------------------------------------------------------- batch
 with tab_many:
