@@ -17,7 +17,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from explain import READABLE, HostExplainer  # noqa: E402
+from explain import HostExplainer  # noqa: E402
 from feature_extractor import extract_features, get_host  # noqa: E402
 
 st.set_page_config(page_title="Geek.ai — Phishing URL Detector", page_icon="🛡️", layout="wide")
@@ -29,40 +29,58 @@ st.markdown("""
 :root { --ink:#17202a; --paper:#fff9e9; --red:#e84b36; --teal:#167c80; --yellow:#f4c542; }
 html, body, [class*="css"] { font-family:'Cairo', sans-serif; }
 .stApp { background-color:#f6efdc; background-image:radial-gradient(#d9cda9 0.7px, transparent 0.7px); background-size:14px 14px; }
+[data-testid="stAppViewContainer"], [data-testid="stMain"] { background-color:transparent; color:#17202a; }
 [data-testid="stHeader"] { background:transparent; }
 .block-container { max-width:1180px; padding-top:2rem; }
-h1 { color:var(--ink); font-weight:900 !important; letter-spacing:-1px; }
-h2,h3 { color:var(--ink); font-weight:800 !important; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h1,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h2,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h3 { color:#17202a !important; font-weight:900 !important; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"],
+[data-testid="stMain"] [data-testid="stWidgetLabel"],
+[data-testid="stMain"] [data-testid="stWidgetLabel"] p { color:#17202a !important; }
 [data-testid="stSidebar"] { background:#183b3c; }
 [data-testid="stSidebar"] * { color:#fff9e9 !important; }
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] { line-height:1.8; }
 [data-testid="stTabs"] button { font-family:'Cairo',sans-serif; font-weight:800; }
-[data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea { border:2px solid #17202a; border-radius:12px; background:#fffdf7; }
+[data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea { border:2px solid #17202a; border-radius:12px; background:#fffdf7; color:#17202a !important; }
 [data-testid="stMetric"] { background:#fff9e9; border:2px solid #17202a; border-radius:14px; padding:12px 16px; box-shadow:4px 4px 0 #17202a; }
+[data-testid="stMetricLabel"], [data-testid="stMetricValue"] { color:#17202a !important; }
 .stButton button { border:2px solid #17202a; border-radius:12px; background:#f4c542; color:#17202a; font-weight:800; box-shadow:3px 3px 0 #17202a; transition:transform .12s; }
 .stButton button:hover { color:#17202a; border-color:#17202a; transform:translateY(-2px); }
 [data-testid="stDataFrame"] { border:2px solid #17202a; border-radius:12px; overflow:hidden; }
-.egypt-hero { display:flex; align-items:center; gap:22px; background:#fff9e9; border:3px solid #17202a; border-radius:20px; padding:20px 24px; margin:8px 0 18px; box-shadow:7px 7px 0 #17202a; }
+.egypt-hero { display:flex; align-items:center; gap:22px; background:#fff9e9; border:3px solid #17202a; border-radius:20px; padding:20px 24px; margin:8px 0 18px; box-shadow:7px 7px 0 #17202a; color:#17202a !important; }
 .egypt-hero .sticker { flex:0 0 auto; font-size:3.1rem; transform:rotate(-8deg); }
 .egypt-hero .bubble { background:#f4c542; border:2px solid #17202a; border-radius:18px 18px 18px 4px; padding:10px 16px; font-weight:800; color:#17202a; }
-.egypt-hero p { margin:3px 0; color:#39444b; }
-.comic-note { background:#dff1e8; border:2px dashed #167c80; padding:10px 14px; border-radius:12px; font-weight:700; }
+.egypt-hero p { margin:3px 0; color:#39444b !important; }
+.comic-note { background:#dff1e8; border:2px dashed #167c80; padding:10px 14px; border-radius:12px; font-weight:800; color:#17202a !important; }
+.comic-note * { color:#17202a !important; }
 @media (max-width:700px) { .egypt-hero { gap:10px; padding:14px; } .egypt-hero .sticker { font-size:2.2rem; } }
 </style>
 """, unsafe_allow_html=True)
 
 VERDICT_STYLE = {
-    "SAFE":       ("#1E7B4F", "#E7F6EE", "✅", "No phishing signs in this domain name."),
-    "SUSPICIOUS": ("#9A6200", "#FFF4DC", "⚠️", "Some phishing signs. Show the user a warning before opening."),
-    "PHISHING":   ("#B42318", "#FDECEA", "⛔", "Strong phishing signs. Block this link."),
+    "SAFE":       ("#1E7B4F", "#E7F6EE", "✅", "الدومين شكله طبيعي حسب العلامات اللي فحصناها."),
+    "SUSPICIOUS": ("#9A6200", "#FFF4DC", "⚠️", "فيه علامات مريبة؛ خليك حذر قبل ما تفتح اللينك."),
+    "PHISHING":   ("#B42318", "#FDECEA", "⛔", "علامات قوية على التصيّد؛ الأفضل ما تفتحش اللينك."),
 }
 EXAMPLES = {
-    "Real bank": "https://www.cibeg.com/en/personal",
-    "Bank login subdomain": "https://online.cibeg.com/",
-    "Look-alike on cheap TLD": "http://cib-egypt-secure-login.xyz/verify",
-    "Free hosting": "https://paypal-account-verify.pages.dev/",
-    "Plain-looking .com": "https://dorainsurance.com/",
+    "موقع بنك رسمي": "https://www.cibeg.com/en/personal",
+    "صفحة دخول فرعية": "https://online.cibeg.com/",
+    "دومين شبه البنك": "http://cib-egypt-secure-login.xyz/verify",
+    "استضافة مجانية": "https://paypal-account-verify.pages.dev/",
+    "دومين .com عادي": "https://dorainsurance.com/",
 }
+
+FEATURE_AR = {
+    "host_length": "طول اسم الدومين", "num_labels": "عدد أجزاء الدومين",
+    "num_hyphens": "عدد الشرطات", "num_digits": "عدد الأرقام",
+    "digit_ratio": "نسبة الأرقام", "vowel_ratio": "نسبة حروف العلة",
+    "entropy": "مدى عشوائية الاسم", "longest_label": "أطول جزء في الدومين",
+    "is_ip": "استخدام عنوان IP بدل اسم الموقع", "has_punycode": "ترميز أحرف دولية قد تشبه نطاقًا آخر",
+    "num_sensitive_words": "كلمات مثل دخول أو تأكيد", "is_free_hosting": "استضافة مجانية",
+    "tld": "امتداد الموقع",
+}
+VERDICT_AR = {"SAFE": "آمن غالبًا", "SUSPICIOUS": "مريب", "PHISHING": "تصيّد غالبًا"}
 
 
 @st.cache_resource
@@ -88,11 +106,20 @@ def score(urls):
     return X, model.predict_proba(X)[:, 1]
 
 
+def impact_text(value: float) -> str:
+    if value > 0:
+        return "بتزوّد الشك"
+    if value < 0:
+        return "بتقلّل الشك"
+    return "تأثيرها ضعيف جدًا"
+
+
 # --------------------------------------------------------------------------- video and header (visual only)
 st.video(
     str(ROOT / "اعلان البنك الأهلي المصري - ما تقوم تطمن على فلوسك - رمضان 2014.mp4"),
     autoplay=True,
     muted=True,
+    loop=True,
     width="stretch",
 )
 st.title("🛡️ Geek.ai | كاشف اللينكات")
@@ -111,26 +138,23 @@ st.caption("CET433 Selected Topics in Cybersecurity · Elsewedy University of Te
 
 with st.sidebar:
     st.header("📌 على جنب كده")
-    st.header("🚦 قواعد الحكم")
+    st.header("🚦 النتيجة معناها إيه؟")
     st.markdown(
-        f"- **SAFE**: P(phishing) < **{TH['warn']:.2f}**\n"
-        f"- **SUSPICIOUS** (warn): {TH['warn']:.2f} – {TH['block']:.2f}\n"
-        f"- **PHISHING** (block): ≥ **{TH['block']:.2f}**")
-    st.caption("Thresholds are chosen from the business cost of mistakes: the block level lets through "
-               "at most ~1% of legitimate links, the warn level at most ~10%.")
+        f"- **آمن غالبًا**: درجة الاشتباه أقل من **{TH['warn']:.0%}**\n"
+        f"- **مريب**: من **{TH['warn']:.0%}** إلى أقل من **{TH['block']:.0%}**\n"
+        f"- **تصيّد غالبًا**: **{TH['block']:.0%}** أو أكتر")
+    st.caption("دي حدود تنبيه للموديل، مش حظر تلقائي. ممكن أي فحص يغلط، فراجع اللينك قبل ما تفتحه.")
     st.header("🧠 الموديل")
-    st.markdown("Tuned **XGBoost** on 12 hostname features plus the top-level domain. "
-                "Trained on PhiUSIIL (2024) and legitimate hosts from popular domains.")
+    st.markdown("الموديل اسمه **XGBoost** وبيحلّل 12 علامة من اسم الدومين وامتداده. اتدرّب على بيانات تصيّد **PhiUSIIL (2024)** ومواقع شرعية شائعة.")
     st.header("⚠️ خد بالك")
-    st.caption("The model sees only the hostname. It cannot detect phishing pages hosted on hacked "
-               "legitimate sites or on ordinary-looking .com domains. Use it alongside other controls.")
+    st.caption("الفحص بيبص على اسم الدومين بس؛ مش محتوى الصفحة. ممكن يفوّت صفحة نصب على موقع شرعي مخترق أو دومين شكله عادي. استخدم النتيجة كإشارة وخليك متأكد من عنوان الموقع.")
 
 tab_one, tab_many = st.tabs(["🔎 لينك واحد", "📋 كذا لينك مرة واحدة"])
 
 # --------------------------------------------------------------------------- single URL
 with tab_one:
     if "url" not in st.session_state:
-        st.session_state.url = EXAMPLES["Real bank"]
+        st.session_state.url = EXAMPLES["موقع بنك رسمي"]
 
     st.write("جرّب مثال يا معلم:")
     cols = st.columns(len(EXAMPLES))
@@ -151,36 +175,43 @@ with tab_one:
 
         st.markdown(
             f"""<div style="border-left:6px solid {fg};background:{bg};padding:16px 20px;border-radius:8px;margin:8px 0 16px">
-            <div style="font-size:1.6rem;font-weight:700;color:{fg}">{icon} {verdict}</div>
+            <div dir="rtl" style="font-size:1.6rem;font-weight:800;color:{fg}">{icon} {VERDICT_AR[verdict]}</div>
             <div style="color:#333;margin-top:4px">{msg}</div>
-            <div style="color:#555;margin-top:8px;font-size:0.9rem">Analysed host: <code>{host}</code></div>
+            <div dir="rtl" style="color:#39444b;margin-top:8px;font-size:0.9rem">الدومين اللي اتفحص: <code>{host}</code></div>
             </div>""", unsafe_allow_html=True)
 
         m1, m2, m3 = st.columns(3)
-        m1.metric("نسبة الاشتباه في اللينك", f"{p:.1%}", help="تقدير الموديل لمدى احتمال أن يكون الدومين مخصصًا للتصيّد.")
-        m2.metric("يظهر تحذير عند", f"{TH['warn']:.0%}", help="لو نسبة الاشتباه وصلت للرقم ده، النتيجة تبقى مشبوهة.")
-        m3.metric("يُمنع عند", f"{TH['block']:.0%}", help="لو نسبة الاشتباه وصلت للرقم ده، النتيجة تبقى تصيّد.")
+        m1.metric("درجة الاشتباه في اللينك", f"{p:.1%}", help="تقدير الموديل لمدى وجود علامات تصيّد في اسم الدومين.")
+        m2.metric("نبدأ التحذير عند", f"{TH['warn']:.0%}", help="عند النسبة دي يصنّف الموديل اللينك مريبًا. التطبيق لا يحظر الرابط تلقائيًا.")
+        m3.metric("نعتبره تصيّد عند", f"{TH['block']:.0%}", help="عند النسبة دي يصنّف الموديل اللينك تصيّدًا. راجع النتيجة قبل اتخاذ قرار.")
         st.progress(min(max(p, 0.0), 1.0))
 
         e = explainer.explain(X)[0]
         left, right = st.columns([1, 1.25])
         with left:
             st.subheader("إيه اللي خلّاه يشك؟")
-            for r in explainer.reasons(e, top=4):
-                st.markdown(f"- {r}")
+            for i in np.argsort(-np.abs(e.values))[:4]:
+                name = e.feature_names[i]
+                shown = e.display_data[i]
+                if name == "tld":
+                    shown = f".{shown}"
+                st.markdown(f"- **{FEATURE_AR.get(name, name)}** ({shown}): {impact_text(e.values[i])}")
             feats = pd.DataFrame({
-                "feature": [READABLE.get(n, n) for n in e.feature_names],
-                "value": [str(v) for v in e.display_data],
-                "SHAP (→ phishing if > 0)": np.round(e.values, 3),
-            }).sort_values("SHAP (→ phishing if > 0)", key=np.abs, ascending=False)
+                "العلامة": [FEATURE_AR.get(n, n) for n in e.feature_names],
+                "القيمة": [str(v) for v in e.display_data],
+                "تأثيرها على الشك": [impact_text(v) for v in e.values],
+                "مقدار التأثير": np.round(np.abs(e.values), 3),
+            }).sort_values("مقدار التأثير", ascending=False)
             st.dataframe(feats, hide_index=True, use_container_width=True)
         with right:
             st.subheader("كل علامة مأثرة قد إيه")
-            fig = plt.figure()
-            shap.plots.waterfall(e, max_display=10, show=False)
-            st.pyplot(plt.gcf(), clear_figure=True)
-            st.caption("Starts from the model's average output and adds each feature's push "
-                       "(log-odds). Red pushes towards phishing, blue towards safe.")
+            e_ar = e[:]
+            e_ar.feature_names = [FEATURE_AR.get(n, n) for n in e.feature_names]
+            shap.plots.waterfall(e_ar, max_display=10, show=False)
+            fig = plt.gcf()
+            fig.patch.set_facecolor("#fff9e9")
+            st.pyplot(fig, clear_figure=True)
+            st.caption("الرسم بيبيّن تأثير كل علامة على تقدير الموديل: الأحمر يزوّد الاشتباه، والأزرق يقلّله.")
 
 # --------------------------------------------------------------------------- batch
 with tab_many:
@@ -189,14 +220,14 @@ with tab_many:
     urls = [u.strip() for u in text.splitlines() if u.strip()]
     if urls:
         X, proba = score(urls)
-        out = pd.DataFrame({"url": urls, "host": [get_host(u) for u in urls],
-                            "P(phishing)": np.round(proba, 3),
-                            "decision": [decide(p) for p in proba]})
-        counts = out["decision"].value_counts()
+        out = pd.DataFrame({"الرابط": urls, "الدومين": [get_host(u) for u in urls],
+                            "درجة الاشتباه (%)": np.round(proba * 100, 1),
+                            "النتيجة": [VERDICT_AR[decide(p)] for p in proba]})
+        counts = pd.Series([decide(p) for p in proba]).value_counts()
         c1, c2, c3 = st.columns(3)
         c1.metric("تمام ✅", int(counts.get("SAFE", 0)))
-        c2.metric("مش مريح ⚠️", int(counts.get("SUSPICIOUS", 0)))
-        c3.metric("نصب غالبًا ⛔", int(counts.get("PHISHING", 0)))
+        c2.metric("مريب ⚠️", int(counts.get("SUSPICIOUS", 0)))
+        c3.metric("تصيّد غالبًا ⛔", int(counts.get("PHISHING", 0)))
         st.dataframe(out, hide_index=True, use_container_width=True)
-        st.download_button("نزّل النتايج (CSV)", out.to_csv(index=False).encode("utf-8"),
-                           "geekai_results.csv", "text/csv")
+        st.download_button("نزّل النتايج (CSV)", out.to_csv(index=False).encode("utf-8-sig"),
+                           "نتايج_فحص_الروابط.csv", "text/csv")
