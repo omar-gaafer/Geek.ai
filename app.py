@@ -35,12 +35,13 @@ html, body, [class*="css"] { font-family:'Cairo', sans-serif; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] h1,
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] h2,
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] h3 { color:#17202a !important; font-weight:900 !important; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h1 { font-size:2rem !important; line-height:1.3 !important; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"],
 [data-testid="stMain"] [data-testid="stWidgetLabel"],
 [data-testid="stMain"] [data-testid="stWidgetLabel"] p { color:#17202a !important; }
 [data-testid="stSidebar"] { background:#183b3c; }
 [data-testid="stSidebar"] * { color:#fff9e9 !important; }
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] { line-height:1.8; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] { line-height:1.8; direction:rtl; text-align:right; }
 [data-testid="stTabs"] button { font-family:'Cairo',sans-serif; font-weight:800; }
 [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea { border:2px solid #17202a; border-radius:12px; background:#fffdf7; color:#17202a !important; }
 [data-testid="stMetric"] { background:#fff9e9; border:2px solid #17202a; border-radius:14px; padding:12px 16px; box-shadow:4px 4px 0 #17202a; }
@@ -64,9 +65,9 @@ VERDICT_STYLE = {
     "PHISHING":   ("#B42318", "#FDECEA", "⛔", "علامات قوية على التصيّد؛ الأفضل ما تفتحش اللينك."),
 }
 EXAMPLES = {
-    "موقع بنك رسمي": "https://www.cibeg.com/en/personal",
-    "صفحة دخول فرعية": "https://online.cibeg.com/",
-    "دومين شبه البنك": "http://cib-egypt-secure-login.xyz/verify",
+    "بنك رسمي": "https://www.cibeg.com/en/personal",
+    "دخول فرعي": "https://online.cibeg.com/",
+    "شبيه بنك": "http://cib-egypt-secure-login.xyz/verify",
     "استضافة مجانية": "https://paypal-account-verify.pages.dev/",
     "دومين .com عادي": "https://dorainsurance.com/",
 }
@@ -139,10 +140,12 @@ st.caption("CET433 Selected Topics in Cybersecurity · Elsewedy University of Te
 with st.sidebar:
     st.header("📌 على جنب كده")
     st.header("🚦 النتيجة معناها إيه؟")
-    st.markdown(
-        f"- **آمن غالبًا**: درجة الاشتباه أقل من **{TH['warn']:.0%}**\n"
-        f"- **مريب**: من **{TH['warn']:.0%}** إلى أقل من **{TH['block']:.0%}**\n"
-        f"- **تصيّد غالبًا**: **{TH['block']:.0%}** أو أكتر")
+    st.markdown(f"""
+    <div dir="rtl" style="display:grid;gap:6px">
+      <div>✅ آمن غالبًا: أقل من <bdi dir="ltr">{TH['warn']:.0%}</bdi></div>
+      <div>⚠️ مريب: من <bdi dir="ltr">{TH['warn']:.0%}</bdi> لأقل من <bdi dir="ltr">{TH['block']:.0%}</bdi></div>
+      <div>⛔ تصيّد غالبًا: <bdi dir="ltr">{TH['block']:.0%}</bdi> أو أكتر</div>
+    </div>""", unsafe_allow_html=True)
     st.caption("دي حدود تنبيه للموديل، مش حظر تلقائي. ممكن أي فحص يغلط، فراجع اللينك قبل ما تفتحه.")
     st.header("🧠 الموديل")
     st.markdown("الموديل اسمه **XGBoost** وبيحلّل 12 علامة من اسم الدومين وامتداده. اتدرّب على بيانات تصيّد **PhiUSIIL (2024)** ومواقع شرعية شائعة.")
@@ -154,13 +157,17 @@ tab_one, tab_many = st.tabs(["🔎 لينك واحد", "📋 كذا لينك م�
 # --------------------------------------------------------------------------- single URL
 with tab_one:
     if "url" not in st.session_state:
-        st.session_state.url = EXAMPLES["موقع بنك رسمي"]
+        st.session_state.url = EXAMPLES["بنك رسمي"]
 
     st.write("جرّب مثال يا معلم:")
-    cols = st.columns(len(EXAMPLES))
-    for col, (label, ex_url) in zip(cols, EXAMPLES.items()):
-        if col.button(label, use_container_width=True):
-            st.session_state.url = ex_url
+    examples = list(EXAMPLES.items())
+    for start in range(0, len(examples), 2):
+        row = examples[start:start + 2]
+        cols = st.columns(3) if len(row) == 1 else st.columns(2)
+        targets = cols[1:2] if len(row) == 1 else cols
+        for col, (label, ex_url) in zip(targets, row):
+            if col.button(label, use_container_width=True):
+                st.session_state.url = ex_url
 
     url = st.text_input("حط اللينك هنا", key="url", placeholder="https://example.com/login")
     host = get_host(url)
