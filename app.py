@@ -145,7 +145,7 @@ st.markdown("""
   </div>
   <div class="link-sticker" style="margin-right:auto;font-size:2.5rem;transform:rotate(8deg)">🔗</div>
 </div>
-<div class="comic-note" dir="rtl"><span dir="rtl">خليك صاحي: اللينك اللي مستعجلّك غالبًا مستني منك دوسة!</span> <span aria-hidden="true">📣</span></div>
+<div class="comic-note" dir="rtl"><span dir="rtl">اتنين يا حبيبي مالهمش أمان - الدوسة ع اللينك والسبام</span> <span aria-hidden="true">📣</span></div>
 """, unsafe_allow_html=True)
 st.markdown('<div class="project-caption" dir="ltr">CET433 Selected Topics in Cybersecurity · Elsewedy University of Technology</div>', unsafe_allow_html=True)
 
